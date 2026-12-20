@@ -4,7 +4,9 @@ import com.cavetale.raid.config.WaveType;
 import com.cavetale.raid.config.wave.GoalWaveConfig;
 import com.cavetale.raid.raiding.Raid;
 import com.cavetale.raid.raiding.Raider;
+import java.util.List;
 import org.bukkit.Color;
+import org.bukkit.DyeColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -14,11 +16,19 @@ import org.bukkit.inventory.ItemStack;
 
 public final class GoalWave extends TimedWave {
     private static final Particle.DustOptions RED_DUST = new Particle.DustOptions(Color.RED, 1.0f);
+    private static final List<DyeColor> BANNER_COLORS = List.of(
+        DyeColor.RED,
+        DyeColor.YELLOW,
+        DyeColor.ORANGE,
+        DyeColor.LIGHT_BLUE
+    );
+    private static final int BANNER_COLOR_TICKS = 10;
     private final Raid raid;
     private final GoalWaveConfig config;
     private Location goal;
     private ItemDisplay banner;
     private double angle;
+    private int bannerTicks;
 
     public GoalWave(final Raid raid, final GoalWaveConfig config) {
         super(WaveType.GOAL);
@@ -35,9 +45,10 @@ public final class GoalWave extends TimedWave {
     public void activate() {
         startTimer(config.getDuration());
         angle = 0.0;
+        bannerTicks = 0;
         banner = goal.getWorld().spawn(goal.clone().add(0.0, 1.0, 0.0), ItemDisplay.class, display -> {
-                display.setItemStack(new ItemStack(Material.RED_BANNER));
                 display.setGlowing(true);
+                applyBannerColor(display, BANNER_COLORS.get(0));
                 display.setPersistent(false);
                 display.setTeleportDuration(1);
             });
@@ -67,12 +78,22 @@ public final class GoalWave extends TimedWave {
         showCountdown(raid);
         final int radius = config.getRange();
         banner.setRotation((float) Math.toDegrees(angle), 0f);
+        bannerTicks += 1;
+        if (bannerTicks % BANNER_COLOR_TICKS == 0) {
+            final int index = (bannerTicks / BANNER_COLOR_TICKS) % BANNER_COLORS.size();
+            applyBannerColor(banner, BANNER_COLORS.get(index));
+        }
         goal.getWorld().spawnParticle(
             Particle.DUST,
             goal.getX() + radius * Math.cos(angle), goal.getY() + 0.1,
             goal.getZ() + radius * Math.sin(angle), 1, 0, 0, 0, 0, RED_DUST
         );
         angle = (angle + 0.2) % (2 * Math.PI);
+    }
+
+    private static void applyBannerColor(final ItemDisplay display, final DyeColor dyeColor) {
+        display.setItemStack(new ItemStack(Material.valueOf(dyeColor.name() + "_BANNER")));
+        display.setGlowColorOverride(dyeColor.getColor());
     }
 
     private boolean isInsideGoal(final Location location) {
