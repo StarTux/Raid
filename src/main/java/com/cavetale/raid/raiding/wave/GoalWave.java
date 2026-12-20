@@ -35,7 +35,7 @@ public final class GoalWave extends TimedWave {
     public void activate() {
         startTimer(config.getDuration());
         angle = 0.0;
-        banner = goal.getWorld().spawn(goal, ItemDisplay.class, display -> {
+        banner = goal.getWorld().spawn(goal.clone().add(0.0, 1.0, 0.0), ItemDisplay.class, display -> {
                 display.setItemStack(new ItemStack(Material.RED_BANNER));
                 display.setGlowing(true);
                 display.setPersistent(false);
