@@ -11,6 +11,7 @@ public enum WaveType {
     KILL(WaveConfig::getKill, WaveConfig::setKill, KillWaveConfig::new),
     GOAL(WaveConfig::getGoal, WaveConfig::setGoal, GoalWaveConfig::new),
     WIN(WaveConfig::getWin, WaveConfig::setWin, WinWaveConfig::new),
+    TITLE(WaveConfig::getTitle, WaveConfig::setTitle, TitleWaveConfig::new),
 
     ;
 

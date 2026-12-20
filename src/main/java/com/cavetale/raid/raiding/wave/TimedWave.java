@@ -19,9 +19,13 @@ public abstract class TimedWave extends AbstractWave {
     }
 
     protected final void startTimer(final int seconds) {
+        startTimer(Duration.ofSeconds(seconds));
+    }
+
+    protected final void startTimer(final Duration duration) {
         lastShownSeconds = -1L;
         startedAt = Instant.now();
-        expiresAt = startedAt.plusSeconds(seconds);
+        expiresAt = startedAt.plus(duration);
         setFinished(false);
     }
 

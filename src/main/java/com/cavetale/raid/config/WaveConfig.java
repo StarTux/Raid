@@ -16,6 +16,7 @@ public final class WaveConfig implements Serializable, ConfigValidation {
     private KillWaveConfig kill;
     private GoalWaveConfig goal;
     private WinWaveConfig win;
+    private TitleWaveConfig title;
 
     public WaveTypeConfig getWaveTypeConfig() {
         if (type == null) {

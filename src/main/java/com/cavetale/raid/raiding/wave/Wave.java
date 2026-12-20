@@ -40,6 +40,7 @@ public interface Wave {
         case KILL -> new KillWave(raid, config.getKill());
         case GOAL -> new GoalWave(raid, config.getGoal());
         case WIN -> new WinWave(raid, config.getWin());
+        case TITLE -> new TitleWave(raid, config.getTitle());
         };
         wave.setLabel(config.getLabel());
         return wave;
