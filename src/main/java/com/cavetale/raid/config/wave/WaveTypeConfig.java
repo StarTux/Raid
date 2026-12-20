@@ -3,6 +3,8 @@ package com.cavetale.raid.config.wave;
 import com.cavetale.raid.config.validate.ConfigValidation;
 import java.io.Serializable;
 import java.util.List;
+import net.kyori.adventure.text.Component;
+import static net.kyori.adventure.text.Component.empty;
 
 public interface WaveTypeConfig extends Serializable, ConfigValidation {
     /**
@@ -19,5 +21,10 @@ public interface WaveTypeConfig extends Serializable, ConfigValidation {
      */
     default List<WaveEditList<?>> getEditLists() {
         return List.of();
+    }
+
+    /** Return a brief summary for wave lists, such as a duration or mob count. */
+    default Component getShortInfo() {
+        return empty();
     }
 }

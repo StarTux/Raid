@@ -5,6 +5,8 @@ import com.cavetale.raid.config.validate.ValidationContext;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Data;
+import net.kyori.adventure.text.Component;
+import static net.kyori.adventure.text.Component.text;
 
 @Data
 public final class KillWaveConfig implements WaveTypeConfig {
@@ -13,6 +15,12 @@ public final class KillWaveConfig implements WaveTypeConfig {
     @Override
     public List<WaveEditList<?>> getEditLists() {
         return List.of(new WaveEditList<>("spawns", MobSpawnConfig.class, this::getSpawns, this::setSpawns));
+    }
+
+    @Override
+    public Component getShortInfo() {
+        final int count = spawns != null ? spawns.size() : 0;
+        return text(count + (count == 1 ? " mob" : " mobs"));
     }
 
     @Override

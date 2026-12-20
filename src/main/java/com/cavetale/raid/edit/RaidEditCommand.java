@@ -5,6 +5,7 @@ import com.cavetale.core.command.CommandArgCompleter;
 import com.cavetale.core.command.CommandNode;
 import com.cavetale.core.command.CommandWarn;
 import com.cavetale.core.connect.NetworkServer;
+import com.cavetale.mytems.Mytems;
 import com.cavetale.raid.RaidPlugin;
 import com.cavetale.raid.config.LocationConfig;
 import com.cavetale.raid.config.MobSpawnConfig;
@@ -27,16 +28,22 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Registry;
 import org.bukkit.World;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import static net.kyori.adventure.text.Component.join;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.textOfChildren;
+import static net.kyori.adventure.text.JoinConfiguration.newlines;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
 import static net.kyori.adventure.text.format.TextDecoration.BOLD;
 
@@ -44,6 +51,7 @@ public final class RaidEditCommand extends AbstractCommand<RaidPlugin> {
     /** Shared syntax for raid names, logical world names, and wave list names. */
     private static final Pattern NAME_PATTERN = Pattern.compile("[a-z0-9_]+");
     private static final Pattern WAVE_INDEX_PATTERN = Pattern.compile("[0-9]+");
+    private static final int WAVES_PER_PAGE = 10;
 
     public RaidEditCommand(final RaidPlugin plugin) {
         super(plugin, "raidedit");
@@ -141,6 +149,17 @@ public final class RaidEditCommand extends AbstractCommand<RaidPlugin> {
             )
             .description("Select a wave")
             .playerCaller(this::waveSelect);
+        waveNode.addChild("list").arguments("[page]")
+            .completers(CommandArgCompleter.producePlayerList(this::getWavePageNumbers))
+            .description("List the waves of the selected wave list")
+            .playerCaller(this::waveList);
+        waveNode.addChild("swap").arguments("<a> <b>")
+            .completers(
+                CommandArgCompleter.producePlayerList(this::getCurrentWaveIndices),
+                CommandArgCompleter.producePlayerList(this::getCurrentWaveIndices)
+            )
+            .description("Swap two waves of the selected wave list")
+            .playerCaller(this::waveSwap);
     }
 
     private boolean create(final Player player, final String[] args) {
@@ -690,5 +709,160 @@ public final class RaidEditCommand extends AbstractCommand<RaidPlugin> {
             ).color(GREEN)
         );
         return true;
+    }
+
+    private List<String> getCurrentWaveIndices(final Player player) {
+        final List<WaveConfig> waveList = Editor.of(player).getCurrentWaveList();
+        if (waveList == null) return List.of();
+        return IntStream.range(0, waveList.size()).mapToObj(Integer::toString).toList();
+    }
+
+    private List<String> getWavePageNumbers(final Player player) {
+        final List<WaveConfig> waveList = Editor.of(player).getCurrentWaveList();
+        if (waveList == null) return List.of();
+        return IntStream.rangeClosed(1, getPageCount(waveList.size())).mapToObj(Integer::toString).toList();
+    }
+
+    private static int getPageCount(final int waveCount) {
+        return Math.max(1, (waveCount - 1) / WAVES_PER_PAGE + 1);
+    }
+
+    private boolean waveList(final Player player, final String[] args) {
+        if (args.length > 1) return false;
+        final List<WaveConfig> waveList = Editor.of(player).requireCurrentWaveList();
+        final int pageCount = getPageCount(waveList.size());
+        final int page = args.length == 1
+            ? CommandArgCompleter.requireInt(args[0], i -> i >= 1 && i <= pageCount)
+            : 1;
+        sendWaveList(player, page - 1);
+        return true;
+    }
+
+    private boolean waveSwap(final Player player, final String[] args) {
+        if (args.length != 2) return false;
+        final Editor editor = Editor.of(player);
+        final List<WaveConfig> waveList = editor.requireCurrentWaveList();
+        final int a = CommandArgCompleter.requireInt(args[0], i -> i >= 0 && i < waveList.size());
+        final int b = CommandArgCompleter.requireInt(args[1], i -> i >= 0 && i < waveList.size());
+        if (a == b) throw new CommandWarn("Cannot swap a wave with itself!");
+        waveList.set(a, waveList.set(b, waveList.get(a)));
+        // The selection follows the wave it pointed to.
+        if (editor.getCurrentWaveIndex() == a) {
+            editor.setCurrentWaveIndex(b);
+        } else if (editor.getCurrentWaveIndex() == b) {
+            editor.setCurrentWaveIndex(a);
+        }
+        player.sendMessage(
+            textOfChildren(
+                text("Waves swapped: "),
+                text(a, WHITE),
+                text(" and "),
+                text(b, WHITE)
+            ).color(GREEN)
+        );
+        sendWaveList(player, b / WAVES_PER_PAGE);
+        return true;
+    }
+
+    /** Send one page of the selected wave list. The page index starts at zero. */
+    private void sendWaveList(final Player player, final int pageIndex) {
+        final Editor editor = Editor.of(player);
+        final String wavesName = editor.getCurrentWavesName();
+        final List<WaveConfig> waveList = editor.requireCurrentWaveList();
+        final int pageCount = getPageCount(waveList.size());
+        player.sendMessage(
+            textOfChildren(
+                makePageButton("<<", "First page", 0, pageIndex > 0),
+                text(" "),
+                makePageButton("<", "Previous page", pageIndex - 1, pageIndex > 0),
+                text(" "),
+                makePageButton(">", "Next page", pageIndex + 1, pageIndex < pageCount - 1),
+                text(" "),
+                makePageButton(">>", "Last page", pageCount - 1, pageIndex < pageCount - 1),
+                text(" Page ", GRAY),
+                text(pageIndex + 1, WHITE),
+                text("/", GRAY),
+                text(pageCount, WHITE),
+                text(" \u00B7 ", DARK_GRAY),
+                text(wavesName, GREEN),
+                text(" (" + waveList.size() + (waveList.size() == 1 ? " wave)" : " waves)"), GRAY)
+            )
+        );
+        if (waveList.isEmpty()) {
+            player.sendMessage(text("This wave list is empty.", GRAY));
+            return;
+        }
+        final int start = pageIndex * WAVES_PER_PAGE;
+        final int end = Math.min(waveList.size(), start + WAVES_PER_PAGE);
+        for (int index = start; index < end; index += 1) {
+            player.sendMessage(makeWaveLine(editor, wavesName, waveList, index));
+        }
+    }
+
+    private Component makePageButton(final String label, final String description, final int pageIndex, final boolean enabled) {
+        if (!enabled) return text("[" + label + "]", DARK_GRAY);
+        return text("[" + label + "]", YELLOW)
+            .hoverEvent(HoverEvent.showText(text(description, GRAY)))
+            .clickEvent(ClickEvent.runCommand("/raidedit wave list " + (pageIndex + 1)));
+    }
+
+    private Component makeWaveLine(final Editor editor, final String wavesName, final List<WaveConfig> waveList, final int index) {
+        final WaveConfig wave = waveList.get(index);
+        final boolean selected = index == editor.getCurrentWaveIndex();
+        final Component details = makeWaveDetails(wave);
+        final Component shortInfo = wave.getType() != null
+            ? wave.getWaveTypeConfig().getShortInfo()
+            : Component.empty();
+        return textOfChildren(
+            textOfChildren(
+                text("[", GRAY),
+                text(index, selected ? GREEN : WHITE),
+                text("]", GRAY)
+            )
+            .hoverEvent(HoverEvent.showText(text(selected ? "Selected" : "Select this wave", GRAY)))
+            .clickEvent(ClickEvent.runCommand("/raidedit wave select " + wavesName + " " + index)),
+            text(" "),
+            makeSwapButton(Mytems.ARROW_UP, "Move up", index, index - 1, index > 0),
+            makeSwapButton(Mytems.ARROW_DOWN, "Move down", index, index + 1, index < waveList.size() - 1),
+            text(" "),
+            text(wave.getType() != null ? wave.getType().name() : "?", selected ? GREEN : AQUA)
+            .hoverEvent(HoverEvent.showText(details)),
+            (wave.getLabel() != null
+             ? text(" \"" + wave.getLabel() + "\"", GOLD).hoverEvent(HoverEvent.showText(details))
+             : Component.empty()),
+            text(" "),
+            shortInfo.colorIfAbsent(GRAY).hoverEvent(HoverEvent.showText(details))
+        );
+    }
+
+    private Component makeSwapButton(final Mytems arrow, final String description, final int index, final int other, final boolean enabled) {
+        final TextColor color = enabled ? WHITE : DARK_GRAY;
+        if (!enabled) return arrow.getColoredComponent(color);
+        return arrow.getColoredComponent(color)
+            .hoverEvent(HoverEvent.showText(text(description, GRAY)))
+            .clickEvent(ClickEvent.runCommand("/raidedit wave swap " + index + " " + other));
+    }
+
+    private Component makeWaveDetails(final WaveConfig wave) {
+        final List<Component> lines = new ArrayList<>();
+        lines.add(text(wave.getType() != null ? wave.getType().name() : "No type", AQUA, BOLD));
+        if (wave.getLabel() != null) lines.add(makeDetailLine("label", formatWaveValue(wave.getLabel())));
+        if (wave.getType() == null) return join(newlines(), lines);
+        for (final WaveEditField<?> field : wave.getWaveTypeConfig().getEditFields()) {
+            lines.add(makeDetailLine(field.getName(), formatWaveValue(field.getGetter().get())));
+        }
+        for (final WaveEditList<?> list : wave.getWaveTypeConfig().getEditLists()) {
+            final List<?> entries = list.getGetter().get();
+            final int count = entries != null ? entries.size() : 0;
+            lines.add(makeDetailLine(list.getName(), text(count + (count == 1 ? " entry" : " entries"), WHITE)));
+        }
+        return join(newlines(), lines);
+    }
+
+    private static Component makeDetailLine(final String name, final Component value) {
+        return textOfChildren(
+            text(name + ": ", GRAY),
+            value
+        );
     }
 }

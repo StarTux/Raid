@@ -5,6 +5,8 @@ import com.cavetale.raid.config.validate.ValidationContext;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Data;
+import net.kyori.adventure.text.Component;
+import static net.kyori.adventure.text.Component.text;
 
 @Data
 public final class WinWaveConfig implements WaveTypeConfig {
@@ -19,6 +21,11 @@ public final class WinWaveConfig implements WaveTypeConfig {
     @Override
     public List<WaveEditList<?>> getEditLists() {
         return List.of(new WaveEditList<>("fireworks", LocationConfig.class, this::getFireworks, this::setFireworks));
+    }
+
+    @Override
+    public Component getShortInfo() {
+        return text(duration + "s");
     }
 
     @Override

@@ -38,7 +38,7 @@ public final class TitleWave extends TimedWave {
 
     @Override
     public void activate() {
-        final Title.Times times = Title.DEFAULT_TIMES;
+        final Title.Times times = config.getTitleTimes();
         startTimer(times.fadeIn().plus(times.stay()).plus(times.fadeOut()));
         final Title title = Title.title(raid.getConfig().getDisplayNameComponent(), getOwnersComponent(), times);
         for (final Raider raider : raid.getRaiders()) {

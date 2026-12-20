@@ -4,6 +4,8 @@ import com.cavetale.raid.config.LocationConfig;
 import com.cavetale.raid.config.validate.ValidationContext;
 import java.util.List;
 import lombok.Data;
+import net.kyori.adventure.text.Component;
+import static net.kyori.adventure.text.Component.text;
 
 @Data
 public final class WarmupWaveConfig implements WaveTypeConfig {
@@ -17,6 +19,11 @@ public final class WarmupWaveConfig implements WaveTypeConfig {
             new WaveEditField<>("spawn", LocationConfig.class, this::getSpawn, this::setSpawn),
             new WaveEditField<>("duration", Integer.class, this::getDuration, this::setDuration)
         );
+    }
+
+    @Override
+    public Component getShortInfo() {
+        return text(duration + "s");
     }
 
     @Override
