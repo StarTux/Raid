@@ -72,6 +72,11 @@ public final class RaidAdminCommand extends AbstractCommand<RaidPlugin> {
                 text("\"")
             ).color(YELLOW)
         );
+        // The warmup wave brings the player in once the worlds are loaded.
+        if (sender instanceof Player player) {
+            raid.addRaider(player);
+            player.sendMessage(text("You will join the raid as soon as it is ready", YELLOW));
+        }
         return true;
     }
 
