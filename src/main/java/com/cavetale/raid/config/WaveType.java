@@ -12,6 +12,7 @@ public enum WaveType {
     GOAL(WaveConfig::getGoal, WaveConfig::setGoal, GoalWaveConfig::new),
     WIN(WaveConfig::getWin, WaveConfig::setWin, WinWaveConfig::new),
     TITLE(WaveConfig::getTitle, WaveConfig::setTitle, TitleWaveConfig::new),
+    CLEAR_AREA(WaveConfig::getClearArea, WaveConfig::setClearArea, ClearAreaWaveConfig::new),
 
     ;
 

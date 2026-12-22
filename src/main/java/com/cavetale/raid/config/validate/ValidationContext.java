@@ -45,4 +45,13 @@ public final class ValidationContext {
             error("Unknown world '" + worldName + "'");
         }
     }
+
+    /** Check an area reference against the root raid. */
+    public void validateAreaName(final String areaName) {
+        if (areaName == null || areaName.isBlank()) {
+            error("Area name is required");
+        } else if (raidConfig.getAreas() == null || !raidConfig.getAreas().containsKey(areaName)) {
+            error("Unknown area '" + areaName + "'");
+        }
+    }
 }

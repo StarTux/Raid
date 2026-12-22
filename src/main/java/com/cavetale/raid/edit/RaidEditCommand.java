@@ -139,6 +139,13 @@ public final class RaidEditCommand extends AbstractCommand<RaidPlugin> {
                 CommandArgCompleter.producePlayerList((player, args) -> getWaveFieldValue(player, args[0], Integer.class))
             )
             .playerCaller(this::waveSetInt);
+        waveNode.addChild("setarea").arguments("<field> <area>")
+            .description("Set an area field of the selected wave")
+            .completers(
+                CommandArgCompleter.producePlayerList(player -> getWaveFieldNames(player, String.class)),
+                CommandArgCompleter.producePlayerList(this::getAreaNames)
+            )
+            .playerCaller(this::waveSetArea);
         waveNode.addChild("setlocation").arguments("<field>")
             .description("Set a location field to your current position and rotation")
             .completers(CommandArgCompleter.producePlayerList(player -> getWaveFieldNames(player, LocationConfig.class)))
@@ -393,6 +400,21 @@ public final class RaidEditCommand extends AbstractCommand<RaidPlugin> {
         final WaveConfig wave = Editor.of(player).requireCurrentWave();
         final WaveEditField<?> field = requireWaveField(wave, args[0], Integer.class);
         final int value = CommandArgCompleter.requireInt(args[1]);
+        setWaveField(field, value);
+        sendWaveValue(player, field.getName(), value);
+        validateWaveEdit(player, wave, field.getName(), value);
+        return true;
+    }
+
+    private boolean waveSetArea(final Player player, final String[] args) {
+        if (args.length != 2) return false;
+        final Editor editor = Editor.of(player);
+        final WaveConfig wave = editor.requireCurrentWave();
+        final WaveEditField<?> field = requireWaveField(wave, args[0], String.class);
+        final String value = args[1];
+        if (!editor.requireCurrentRaid().getAreas().containsKey(value)) {
+            throw new CommandWarn("Area not found: " + value);
+        }
         setWaveField(field, value);
         sendWaveValue(player, field.getName(), value);
         validateWaveEdit(player, wave, field.getName(), value);
