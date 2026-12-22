@@ -5,10 +5,12 @@ import com.cavetale.core.command.CommandArgCompleter;
 import com.cavetale.core.command.CommandNode;
 import com.cavetale.core.command.CommandWarn;
 import com.cavetale.core.connect.NetworkServer;
+import com.cavetale.core.struct.Cuboid;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.raid.RaidPlugin;
 import com.cavetale.raid.config.LocationConfig;
 import com.cavetale.raid.config.MobSpawnConfig;
+import com.cavetale.raid.config.RaidAreaConfig;
 import com.cavetale.raid.config.RaidConfig;
 import com.cavetale.raid.config.RaidConfigFolder;
 import com.cavetale.raid.config.RaidConfigs;
@@ -90,6 +92,15 @@ public final class RaidEditCommand extends AbstractCommand<RaidPlugin> {
         rootNode.addChild("validate")
             .description("Check the selected raid for configuration issues")
             .playerCaller(this::validate);
+        final CommandNode areaNode = rootNode.addChild("area")
+            .description("Area commands");
+        areaNode.addChild("add").arguments("<name>")
+            .description("Add an area from your WorldEdit selection")
+            .playerCaller(this::areaAdd);
+        areaNode.addChild("remove").arguments("<name>")
+            .description("Remove an area")
+            .completers(CommandArgCompleter.producePlayerList(this::getAreaNames))
+            .playerCaller(this::areaRemove);
         final CommandNode waveNode = rootNode.addChild("wave")
             .description("Wave commands");
         waveNode.addChild("addlocation").arguments("<list>")
@@ -864,5 +875,55 @@ public final class RaidEditCommand extends AbstractCommand<RaidPlugin> {
             text(name + ": ", GRAY),
             value
         );
+    }
+
+    private List<String> getAreaNames(final Player player) {
+        final RaidConfig raidConfig = Editor.of(player).getCurrentRaid();
+        if (raidConfig == null || raidConfig.getAreas() == null) return List.of();
+        return List.copyOf(raidConfig.getAreas().keySet());
+    }
+
+    private boolean areaAdd(final Player player, final String[] args) {
+        if (args.length != 1) return false;
+        final RaidConfig raidConfig = Editor.of(player).requireCurrentRaid();
+        final String name = args[0];
+        if (!NAME_PATTERN.matcher(name).matches()) {
+            throw new CommandWarn("Illegal area name: '" + name + "', must be lower cased, alphanumeric, underscores allowed!");
+        }
+        if (raidConfig.getAreas().containsKey(name)) {
+            throw new CommandWarn("Area already exists: " + name);
+        }
+        final String worldName = requireRaidWorldName(player.getWorld(), raidConfig);
+        final Cuboid boundingBox = Cuboid.requireSelectionOf(player);
+        raidConfig.getAreas().put(name, new RaidAreaConfig(worldName, boundingBox));
+        player.sendMessage(
+            textOfChildren(
+                text("Area added: "),
+                text(name, WHITE),
+                text(" in "),
+                text(worldName, WHITE),
+                text(" "),
+                text(boundingBox.toString(), WHITE)
+            ).color(GREEN)
+        );
+        sendValidationIssues(player, raidConfig.validate());
+        return true;
+    }
+
+    private boolean areaRemove(final Player player, final String[] args) {
+        if (args.length != 1) return false;
+        final RaidConfig raidConfig = Editor.of(player).requireCurrentRaid();
+        final String name = args[0];
+        if (raidConfig.getAreas().remove(name) == null) {
+            throw new CommandWarn("Area not found: " + name);
+        }
+        player.sendMessage(
+            textOfChildren(
+                text("Area removed: "),
+                text(name, WHITE)
+            ).color(GREEN)
+        );
+        sendValidationIssues(player, raidConfig.validate());
+        return true;
     }
 }
