@@ -4,6 +4,8 @@ import com.cavetale.raid.config.WaveType;
 import com.cavetale.raid.config.wave.GoalWaveConfig;
 import com.cavetale.raid.raiding.Raid;
 import com.cavetale.raid.raiding.Raider;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
@@ -23,12 +25,15 @@ public final class GoalWave extends TimedWave {
         DyeColor.LIGHT_BLUE
     );
     private static final int BANNER_COLOR_TICKS = 10;
+    /** How long everybody must stay inside the goal to finish early. */
+    private static final Duration GOAL_HOLD_DURATION = Duration.ofSeconds(3);
     private final Raid raid;
     private final GoalWaveConfig config;
     private Location goal;
     private ItemDisplay banner;
     private double angle;
     private int bannerTicks;
+    private Instant everyoneInsideSince;
 
     public GoalWave(final Raid raid, final GoalWaveConfig config) {
         super(WaveType.GOAL);
@@ -46,6 +51,7 @@ public final class GoalWave extends TimedWave {
         startTimer(config.getDuration());
         angle = 0.0;
         bannerTicks = 0;
+        everyoneInsideSince = null;
         banner = goal.getWorld().spawn(goal.clone().add(0.0, 1.0, 0.0), ItemDisplay.class, display -> {
                 display.setGlowing(true);
                 applyBannerColor(display, BANNER_COLORS.get(0));
@@ -71,9 +77,19 @@ public final class GoalWave extends TimedWave {
                 raid.kickPlayer(raider);
             }
         }
-        if (expired || (someoneInside && everyoneInside)) {
+        if (expired) {
             setFinished(true);
             return;
+        }
+        if (someoneInside && everyoneInside) {
+            final Instant now = Instant.now();
+            if (everyoneInsideSince == null) everyoneInsideSince = now;
+            if (Duration.between(everyoneInsideSince, now).compareTo(GOAL_HOLD_DURATION) >= 0) {
+                setFinished(true);
+                return;
+            }
+        } else {
+            everyoneInsideSince = null;
         }
         showCountdown(raid);
         final int radius = config.getRange();
