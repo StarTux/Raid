@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 
 @RequiredArgsConstructor
@@ -35,6 +36,13 @@ public final class Raids {
             .map(Raid::getName)
             .sorted()
             .toList();
+    }
+
+    public boolean isRaidWorld(final World world) {
+        for (final Raid raid : nameRaidMap.values()) {
+            if (raid.getWorlds().containsWorld(world)) return true;
+        }
+        return false;
     }
 
     public List<String> getActiveRaidNames() {

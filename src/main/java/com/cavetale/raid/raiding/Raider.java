@@ -1,9 +1,11 @@
 package com.cavetale.raid.raiding;
 
+import com.cavetale.raid.raiding.exit.ReturnLocation;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -15,6 +17,10 @@ public final class Raider {
     private String currentRaidName;
 
     private boolean fallen;
+
+    /** Where to return this player after the raid, if the server remembers. */
+    @Setter
+    private ReturnLocation returnLocation;
 
     public void setCurrentRaidName(final String raidName) {
         if (!Objects.equals(currentRaidName, raidName)) fallen = false;

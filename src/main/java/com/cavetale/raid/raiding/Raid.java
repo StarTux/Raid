@@ -90,7 +90,7 @@ public final class Raid {
         raider.setCurrentRaidName(null);
         final Player player = raider.getPlayer();
         if (player != null && player.isOnline() && worlds.containsWorld(player.getWorld())) {
-            RaidPlugin.getInstance().getLobby().bringPlayer(player);
+            Raiding.getInstance().getExit().bringOut(raider, player);
         }
     }
 

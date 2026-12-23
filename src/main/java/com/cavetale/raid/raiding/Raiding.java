@@ -1,6 +1,9 @@
 package com.cavetale.raid.raiding;
 
+import com.cavetale.core.connect.NetworkServer;
 import com.cavetale.raid.RaidPlugin;
+import com.cavetale.raid.raiding.exit.RaidExit;
+import com.cavetale.raid.raiding.exit.ReturnExit;
 import com.cavetale.raid.raiding.wave.WaveListener;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -21,8 +24,12 @@ public final class Raiding {
 
     private final Raids raids = new Raids();
     private final Raiders raiders = new Raiders();
+    private RaidExit exit;
 
     public void enable() {
+        exit = plugin.getLobby() != null
+            ? plugin.getLobby()
+            : new ReturnExit(NetworkServer.CREATIVE.isThisServer());
         plugin.getServer().getPluginManager().registerEvents(new RaidListener(), plugin);
         plugin.getServer().getPluginManager().registerEvents(new WaveListener(), plugin);
         new RaidAdminCommand(plugin).enable();

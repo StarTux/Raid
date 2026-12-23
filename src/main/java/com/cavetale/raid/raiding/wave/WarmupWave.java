@@ -4,6 +4,7 @@ import com.cavetale.raid.config.WaveType;
 import com.cavetale.raid.config.wave.WarmupWaveConfig;
 import com.cavetale.raid.raiding.Raid;
 import com.cavetale.raid.raiding.Raider;
+import com.cavetale.raid.raiding.Raiding;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -48,6 +49,9 @@ public final class WarmupWave extends TimedWave {
             final Player player = raider.getPlayer();
             if (player == null || !player.isOnline()) continue;
             if (raid.getWorlds().containsWorld(player.getWorld())) continue;
+            if (!Raiding.getInstance().getRaids().isRaidWorld(player.getWorld())) {
+                Raiding.getInstance().getExit().remember(raider, player);
+            }
             if (player.teleport(spawn)) player.setGameMode(GameMode.SURVIVAL);
         }
         showCountdown(raid);

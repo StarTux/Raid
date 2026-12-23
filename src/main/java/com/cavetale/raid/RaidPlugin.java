@@ -26,16 +26,18 @@ public final class RaidPlugin extends JavaPlugin {
         final boolean raid = NetworkServer.RAID.isThisServer();
         final boolean creative = NetworkServer.CREATIVE.isThisServer();
         final boolean beta = NetworkServer.BETA.isThisServer();
-        if (raid || creative || beta) {
+        final boolean hub = NetworkServer.HUB.isThisServer();
+        if (raid || creative || beta || hub) {
             configs = new RaidConfigs(this);
             configs.enable();
         }
+        if (raid) {
+            lobby = new Lobby(this);
+        }
         // Creative hosts raids for testing only.
-        if (raid || creative || beta) {
+        if (raid || creative || beta || hub) {
             raiding = new Raiding(this);
             raiding.enable();
-            lobby = new Lobby(this);
-            lobby.enable();
         }
         if (creative || beta) {
             editing = new Editing(this);
@@ -46,7 +48,6 @@ public final class RaidPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (raiding != null) raiding.disable();
-        if (lobby != null) lobby.disable();
         if (editing != null) editing.disable();
         if (configs != null) configs.disable();
     }
