@@ -39,6 +39,11 @@ public final class RaidWorlds {
             }
             buildWorldMap.put(name, buildWorld);
         }
+        for (final BuildWorld buildWorld : buildWorldMap.values()) {
+            // Only non-null on Creative, where the source may have unsaved edits.
+            final World sourceWorld = buildWorld.getWorld();
+            if (sourceWorld != null) sourceWorld.save(true);
+        }
         buildWorldMap.forEach((name, buildWorld) -> buildWorld.makeLocalCopyAsync(world -> worldDidLoad(name, buildWorld, world)));
         return true;
     }

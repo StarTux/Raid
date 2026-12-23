@@ -30,7 +30,8 @@ public final class RaidPlugin extends JavaPlugin {
             configs = new RaidConfigs(this);
             configs.enable();
         }
-        if (raid || beta) {
+        // Creative hosts raids for testing only.
+        if (raid || creative || beta) {
             raiding = new Raiding(this);
             raiding.enable();
             lobby = new Lobby(this);
