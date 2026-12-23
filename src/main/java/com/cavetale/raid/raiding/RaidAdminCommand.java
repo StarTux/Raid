@@ -43,6 +43,10 @@ public final class RaidAdminCommand extends AbstractCommand<RaidPlugin> {
                 CommandArgCompleter.supplyList(() -> RaidConfigs.getInstance().getAllRaidNames())
             )
             .senderCaller(this::join);
+        rootNode.addChild("cancel").arguments("[raid]")
+            .description("Cancel a raid, or the one you are in")
+            .completers(CommandArgCompleter.supplyList(() -> Raiding.getInstance().getRaids().getRaidNames()))
+            .senderCaller(this::cancel);
     }
 
     private void skip(final Player player) {
@@ -125,6 +129,33 @@ public final class RaidAdminCommand extends AbstractCommand<RaidPlugin> {
                 text("Player joined raid: "),
                 text(player.getName(), WHITE),
                 text(" -> "),
+                text(raid.getName(), WHITE)
+            ).color(YELLOW)
+        );
+        return true;
+    }
+
+    private boolean cancel(final CommandSender sender, final String[] args) {
+        if (args.length > 1) return false;
+        final Raid raid;
+        if (args.length == 1) {
+            raid = Raid.named(args[0]);
+            if (raid == null) throw new CommandWarn("Raid not found: " + args[0]);
+        } else if (sender instanceof Player player) {
+            raid = Raider.of(player).getCurrentRaid();
+            if (raid == null) throw new CommandWarn("You are not in a raid");
+        } else {
+            return false;
+        }
+        if (raid.isDisabled()) throw new CommandWarn("Raid is already over: " + raid.getName());
+        for (final Raider raider : raid.getRaiders()) {
+            final Player player = raider.getPlayer();
+            if (player != null) player.sendMessage(text("This raid was cancelled", RED));
+        }
+        raid.disable();
+        sender.sendMessage(
+            textOfChildren(
+                text("Raid cancelled: "),
                 text(raid.getName(), WHITE)
             ).color(YELLOW)
         );

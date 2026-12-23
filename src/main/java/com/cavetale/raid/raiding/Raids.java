@@ -28,6 +28,15 @@ public final class Raids {
         return nameRaidMap.get(raidName);
     }
 
+    /** All raids which are not over yet, including those still loading. */
+    public List<String> getRaidNames() {
+        return nameRaidMap.values().stream()
+            .filter(raid -> !raid.isDisabled())
+            .map(Raid::getName)
+            .sorted()
+            .toList();
+    }
+
     public List<String> getActiveRaidNames() {
         return nameRaidMap.values().stream()
             .filter(raid -> raid.isEnabled() && !raid.isDisabled())
