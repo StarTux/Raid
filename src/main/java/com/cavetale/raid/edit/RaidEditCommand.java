@@ -176,6 +176,10 @@ public final class RaidEditCommand extends AbstractCommand<RaidPlugin> {
             )
             .description("Swap two waves of the selected wave list")
             .playerCaller(this::waveSwap);
+        waveNode.addChild("delete").arguments("<index>")
+            .completers(CommandArgCompleter.producePlayerList(this::getCurrentWaveIndices))
+            .description("Delete a wave from the selected wave list")
+            .playerCaller(this::waveDelete);
     }
 
     private boolean create(final Player player, final String[] args) {
@@ -790,6 +794,30 @@ public final class RaidEditCommand extends AbstractCommand<RaidPlugin> {
         return true;
     }
 
+    private boolean waveDelete(final Player player, final String[] args) {
+        if (args.length != 1) return false;
+        final Editor editor = Editor.of(player);
+        final List<WaveConfig> waveList = editor.requireCurrentWaveList();
+        final int index = CommandArgCompleter.requireInt(args[0], i -> i >= 0 && i < waveList.size());
+        final WaveConfig wave = waveList.remove(index);
+        // The selection follows the wave it pointed to, or stays in place if that wave is gone.
+        final int selected = editor.getCurrentWaveIndex();
+        if (selected > index || (selected == index && selected >= waveList.size())) {
+            editor.setCurrentWaveIndex(Math.max(0, selected - 1));
+        }
+        player.sendMessage(
+            textOfChildren(
+                text("Wave deleted: "),
+                text(index, WHITE),
+                text(" ("),
+                text(wave.getType() != null ? wave.getType().name() : "?", WHITE),
+                text(")")
+            ).color(GREEN)
+        );
+        sendWaveList(player, Math.min(index, Math.max(0, waveList.size() - 1)) / WAVES_PER_PAGE);
+        return true;
+    }
+
     /** Send one page of the selected wave list. The page index starts at zero. */
     private void sendWaveList(final Player player, final int pageIndex) {
         final Editor editor = Editor.of(player);
@@ -850,6 +878,9 @@ public final class RaidEditCommand extends AbstractCommand<RaidPlugin> {
             text(" "),
             makeSwapButton(Mytems.ARROW_UP, "Move up", index, index - 1, index > 0),
             makeSwapButton(Mytems.ARROW_DOWN, "Move down", index, index + 1, index < waveList.size() - 1),
+            Mytems.NO.getColoredComponent(WHITE)
+            .hoverEvent(HoverEvent.showText(text("Delete this wave", GRAY)))
+            .clickEvent(ClickEvent.suggestCommand("/raidedit wave delete " + index)),
             text(" "),
             text(wave.getType() != null ? wave.getType().name() : "?", selected ? GREEN : AQUA)
             .hoverEvent(HoverEvent.showText(details)),
