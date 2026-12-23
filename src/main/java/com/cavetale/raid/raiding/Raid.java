@@ -66,6 +66,13 @@ public final class Raid {
         worlds.clear();
     }
 
+    /** A raid accepts players while its worlds are loading and while a wave admits them. */
+    public boolean isAcceptingPlayers() {
+        if (disabled) return false;
+        if (!enabled) return true;
+        return victoryProcessor == null && waveProcessors.stream().anyMatch(WaveProcessor::isAdmittingPlayers);
+    }
+
     public List<Raider> getRaiders() {
         return Raiders.getInstance().getRaiders(this);
     }

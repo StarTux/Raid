@@ -36,6 +36,13 @@ public final class RaidAdminCommand extends AbstractCommand<RaidPlugin> {
                 CommandArgCompleter.supplyList(() -> Raiding.getInstance().getRaids().getActiveRaidNames())
             )
             .senderCaller(this::addPlayer);
+        rootNode.addChild("join").arguments("<player> <raid>")
+            .description("Add a player to a loading or waiting raid, or start a new one")
+            .completers(
+                CommandArgCompleter.supplyStream(() -> Bukkit.getOnlinePlayers().stream().map(Player::getName)),
+                CommandArgCompleter.supplyList(() -> RaidConfigs.getInstance().getAllRaidNames())
+            )
+            .senderCaller(this::join);
     }
 
     private void skip(final Player player) {
@@ -94,6 +101,28 @@ public final class RaidAdminCommand extends AbstractCommand<RaidPlugin> {
         sender.sendMessage(
             textOfChildren(
                 text("Player added to raid: "),
+                text(player.getName(), WHITE),
+                text(" -> "),
+                text(raid.getName(), WHITE)
+            ).color(YELLOW)
+        );
+        return true;
+    }
+
+    private boolean join(final CommandSender sender, final String[] args) {
+        if (args.length != 2) return false;
+        final Player player = CommandArgCompleter.requirePlayer(args[0]);
+        final RaidConfig raidConfig = RaidConfig.named(args[1]);
+        if (raidConfig == null) {
+            throw new CommandWarn("Raid not found: " + args[1]);
+        }
+        final Raid raid = Raiding.getInstance().getRaids().joinOrStartRaid(player, raidConfig);
+        if (raid == null) {
+            throw new CommandWarn("Raid could not be started. See console.");
+        }
+        sender.sendMessage(
+            textOfChildren(
+                text("Player joined raid: "),
                 text(player.getName(), WHITE),
                 text(" -> "),
                 text(raid.getName(), WHITE)
