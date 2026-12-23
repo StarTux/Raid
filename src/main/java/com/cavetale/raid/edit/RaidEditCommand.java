@@ -4,7 +4,6 @@ import com.cavetale.core.command.AbstractCommand;
 import com.cavetale.core.command.CommandArgCompleter;
 import com.cavetale.core.command.CommandNode;
 import com.cavetale.core.command.CommandWarn;
-import com.cavetale.core.connect.NetworkServer;
 import com.cavetale.core.struct.Cuboid;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.raid.RaidPlugin;
@@ -36,7 +35,6 @@ import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Registry;
 import org.bukkit.World;
@@ -259,7 +257,6 @@ public final class RaidEditCommand extends AbstractCommand<RaidPlugin> {
 
     private String requireWorldPath(final String path) {
         if (path.isBlank()) throw new CommandWarn("World path is required!");
-        if (!NetworkServer.CREATIVE.isThisServer()) return path;
         final BuildWorld buildWorld = BuildWorld.findWithPath(path);
         if (buildWorld == null) throw new CommandWarn("BuildWorld not found: " + path);
         if (buildWorld.getRow().parsePurpose() != BuildWorldPurpose.RAID) {
@@ -294,12 +291,8 @@ public final class RaidEditCommand extends AbstractCommand<RaidPlugin> {
 
     private List<String> getWorldPaths() {
         final List<String> result = new ArrayList<>();
-        if (NetworkServer.CREATIVE.isThisServer()) {
-            for (final BuildWorld buildWorld : BuildWorld.findPurposeWorlds(BuildWorldPurpose.RAID, false)) {
-                result.add(buildWorld.getPath());
-            }
-        } else {
-            for (final World world : Bukkit.getWorlds()) result.add(world.getName());
+        for (final BuildWorld buildWorld : BuildWorld.findPurposeWorlds(BuildWorldPurpose.RAID, false)) {
+            result.add(buildWorld.getPath());
         }
         return result;
     }

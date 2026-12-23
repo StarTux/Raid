@@ -39,7 +39,7 @@ public final class RaidPlugin extends JavaPlugin {
             raiding = new Raiding(this);
             raiding.enable();
         }
-        if (creative || beta) {
+        if (creative) {
             editing = new Editing(this);
             editing.enable();
         }
